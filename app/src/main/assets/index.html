@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Space Shooter</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050816;color:white;font-family:Arial}
+canvas{display:block;width:100vw;height:100vh;touch-action:none}
+#hud{position:fixed;top:12px;left:14px;right:14px;display:flex;justify-content:space-between;font-weight:bold;text-shadow:0 2px 5px #000;pointer-events:none}
+#weapon{position:fixed;left:50%;top:12px;transform:translateX(-50%);border:1px solid #75e7ff;border-radius:12px;background:#111b38dd;color:white;font-size:14px;padding:8px 12px;pointer-events:auto}
+#panel{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#050816bb}
+.card{text-align:center;background:#111b38eF;border:1px solid #5366a8;border-radius:20px;padding:24px;max-width:90vw}
+h1{margin:0 0 8px;color:#75e7ff}button{border:0;border-radius:14px;background:#28c7ee;color:#04111d;font-weight:bold;font-size:20px;padding:14px 30px}
+.small{opacity:.8;font-size:13px;margin-top:12px}
+</style></head><body>
+<canvas id="game"></canvas><div id="hud"><span id="score">Punkte: 0</span><span id="best">Rekord: 0</span></div>
+<button id="weapon" aria-label="Waffe wechseln">Laser</button>
+<div id="panel"><div class="card"><h1>🚀 SPACE SHOOTER</h1><p>Weiche Asteroiden aus und schieße Gegner ab!</p><button id="start">SPIEL STARTEN</button><div class="small">Steuere dein Schiff mit dem Finger.</div></div></div>
+<script>
+const c=document.getElementById('game'),x=c.getContext('2d'),panel=document.getElementById('panel');
+let W,H,ship,shots,foes,score,best=+(localStorage.best||0),running=false,last=0,spawn=0,fire=0,drag=false;
+const weapons=[
+ {name:'Laser',interval:.22,unlocked:()=>true},
+ {name:'Streuung',interval:.32,unlocked:()=>score>=100},
+ {name:'Schnellfeuer',interval:.10,unlocked:()=>score>=200}
+];
+let weapon=0;
+function size(){W=c.width=innerWidth*devicePixelRatio;H=c.height=innerHeight*devicePixelRatio;x.setTransform(1,0,0,1,0,0)}
+onresize=size;size();
+function reset(){ship={x:W/2,y:H*.82};shots=[];foes=[];score=0;spawn=0;fire=0;weapon=0;updateWeapon();document.getElementById('score').textContent='Punkte: 0';}
+function start(){reset();running=true;panel.style.display='none';last=performance.now();requestAnimationFrame(loop)}
+document.getElementById('start').onclick=start;
+c.addEventListener('pointerdown',e=>{drag=true;move(e)});c.addEventListener('pointermove',e=>{if(drag)move(e)});c.addEventListener('pointerup',()=>drag=false);c.addEventListener('pointercancel',()=>drag=false);
+document.getElementById('weapon').addEventListener('click',cycleWeapon);
+document.getElementById('weapon').addEventListener('pointerdown',e=>e.stopPropagation());
+window.addEventListener('keydown',e=>{
+ if(e.key==='1')selectWeapon(0);
+ if(e.key==='2')selectWeapon(1);
+ if(e.key==='3')selectWeapon(2);
+});
+function updateWeapon(){document.getElementById('weapon').textContent=weapons[weapon].name+' ▼'}
+function selectWeapon(index){
+ if(!running||!weapons[index].unlocked())return;
+ weapon=index;updateWeapon();
+}
+function cycleWeapon(){
+ if(!running)return;
+ for(let step=1;step<=weapons.length;step++){
+  let next=(weapon+step)%weapons.length;
+  if(weapons[next].unlocked()){weapon=next;break}
+ }
+ updateWeapon();
+}
+function move(e){let r=c.getBoundingClientRect();ship.x=(e.clientX-r.left)/r.width*W;ship.y=Math.max(H*.48,Math.min(H*.92,(e.clientY-r.top)/r.height*H))}
+function loop(t){if(!running)return;let dt=Math.min(.035,(t-last)/1000);last=t;update(dt);draw();requestAnimationFrame(loop)}
+function update(dt){
+ fire-=dt;spawn-=dt;
+ if(fire<=0){
+  let y=ship.y-25*devicePixelRatio;
+  if(weapon===0)shots.push({x:ship.x,y,dx:0});
+  if(weapon===1)shots.push({x:ship.x,y,dx:-180*devicePixelRatio},{x:ship.x,y,dx:0},{x:ship.x,y,dx:180*devicePixelRatio});
+  if(weapon===2)shots.push({x:ship.x-7*devicePixelRatio,y,dx:0},{x:ship.x+7*devicePixelRatio,y,dx:0});
+  fire=weapons[weapon].interval;
+ }
+ if(spawn<=0){
+  let roll=Math.random(),type='scout';
+  if(score>=150&&roll>.82)type='tank';
+  else if(score>=50&&roll>.58)type='zigzag';
+  let configs={
+   scout:{r:14,v:150,hp:1,color:'#ff6b78',points:10},
+   zigzag:{r:16,v:125,hp:1,color:'#9c78ff',points:20},
+   tank:{r:22,v:95,hp:3,color:'#ffad62',points:30}
+  },cfg=configs[type];
+  foes.push({x:Math.random()*W,y:-30*devicePixelRatio,type,r:cfg.r*devicePixelRatio,v:cfg.v*devicePixelRatio,hp:cfg.hp,color:cfg.color,points:cfg.points,phase:Math.random()*Math.PI*2});
+  spawn=Math.max(.28,.78-score/1000);
+ }
+ shots.forEach(s=>s.y-=560*devicePixelRatio*dt);foes.forEach(f=>f.y+=f.v*dt);
+ shots.forEach(s=>s.x+=s.dx*dt);
+ shots=shots.filter(s=>s.y>-20);
+ for(let i=foes.length-1;i>=0;i--){let f=foes[i];if(Math.hypot(f.x-ship.x,f.y-ship.y)<f.r+18*devicePixelRatio){end();return}
+ if(f.type==='zigzag')f.x+=Math.sin(performance.now()/300+f.phase)*170*devicePixelRatio*dt;
+ for(let j=shots.length-1;j>=0;j--){if(Math.hypot(f.x-shots[j].x,f.y-shots[j].y)<f.r+5*devicePixelRatio){shots.splice(j,1);f.hp--;if(f.hp<=0){foes.splice(i,1);score+=f.points;document.getElementById('score').textContent='Punkte: '+score;updateUnlocks()}break}}
+ if(f.y>H+30)foes.splice(i,1);
+ }
+}
+function updateUnlocks(){
+ updateWeapon();
+ document.getElementById('weapon').title='Freigeschaltet: '+weapons.filter(w=>w.unlocked()).map(w=>w.name).join(', ');
+}
+function draw(){x.clearRect(0,0,W,H);x.fillStyle='#050816';x.fillRect(0,0,W,H);
+ for(let i=0;i<55;i++){let sx=(i*173)%W,sy=(i*97+performance.now()*.025)%H;x.fillStyle='#91baff';x.fillRect(sx,sy,2*devicePixelRatio,2*devicePixelRatio)}
+ x.fillStyle='#55eaff';x.shadowColor='#36dfff';x.shadowBlur=18*devicePixelRatio;x.beginPath();x.moveTo(ship.x,ship.y-25*devicePixelRatio);x.lineTo(ship.x-19*devicePixelRatio,ship.y+18*devicePixelRatio);x.lineTo(ship.x,ship.y+9*devicePixelRatio);x.lineTo(ship.x+19*devicePixelRatio,ship.y+18*devicePixelRatio);x.closePath();x.fill();x.shadowBlur=0;
+ x.fillStyle='#ffec75';shots.forEach(s=>{x.fillRect(s.x-2*devicePixelRatio,s.y,4*devicePixelRatio,14*devicePixelRatio)});
+ foes.forEach(f=>{
+  x.fillStyle=f.color;x.shadowColor=f.color;x.shadowBlur=10*devicePixelRatio;
+  x.beginPath();
+  if(f.type==='zigzag'){
+   x.moveTo(f.x,f.y-f.r);x.lineTo(f.x+f.r,f.y);x.lineTo(f.x,f.y+f.r);x.lineTo(f.x-f.r,f.y);x.closePath();x.fill();
+  }else if(f.type==='tank'){
+   x.rect(f.x-f.r,f.y-f.r,f.r*2,f.r*1.7);x.fill();x.fillStyle='#ffe3aa';x.fillRect(f.x-4*devicePixelRatio,f.y-f.r*1.5,8*devicePixelRatio,f.r*1.5);
+  }else{
+   x.arc(f.x,f.y,f.r,0,Math.PI*2);x.fill();
+  }
+  x.shadowBlur=0;
+  x.strokeStyle='#ffd2d6';x.stroke();
+  if(f.hp>1){x.fillStyle='#fff';x.font=(10*devicePixelRatio)+'px Arial';x.textAlign='center';x.fillText(f.hp,f.x,f.y+3*devicePixelRatio)}
+ });
+}
+function end(){running=false;best=Math.max(best,score);localStorage.best=best;document.getElementById('best').textContent='Rekord: '+best;panel.style.display='flex';panel.querySelector('h1').textContent='GAME OVER';panel.querySelector('p').textContent='Deine Punkte: '+score;document.getElementById('start').textContent='NOCHMAL SPIELEN'}
+document.getElementById('best').textContent='Rekord: '+best;
+</script></body></html>
