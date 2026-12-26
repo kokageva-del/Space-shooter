@@ -1,0 +1,51 @@
+name: Test APK in Android emulator
+on:
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+jobs:
+  emulator-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - uses: actions/download-artifact@v4
+        with:
+          name: space-shooter-installable-apk
+          path: apk
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: '51979257286'
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          disable-animations: true
+          script: |
+            set -e
+            adb install -r apk/app-debug.apk
+            adb shell am start -n de.chatgpt.spaceshooter/.MainActivity
+            sleep 5
+            adb shell dumpsys activity activities | grep -F 'de.chatgpt.spaceshooter/.MainActivity'
+            adb shell input tap 960 540
+            sleep 2
+            adb exec-out screencap -p > game.png
+            test -s game.png
+            adb logcat -d -s chromium:* WebView:* > webview.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-test-evidence
+          path: |
+            game.png
+            webview.log
+          if-no-files-found: warn
+          retention-days: 7
