@@ -19,5 +19,7 @@ Spielerische Erweiterungen:
 - Panzer-Gegner ab 150 Punkten mit drei Treffern
  - Digitale Hintergrundmusik, aktiviert beim Spielstart
  - Lauter-/Leiser-Tasten mit gespeicherter Lautstärke
+ - Fünf Level: Orbit, Asteroidengürtel, Meteorsturm, Feindliche Zone und Supernova
+ - Höhere Levels erhöhen Gegnerschwierigkeit und Spawn-Geschwindigkeit
 Werbung ist NOCH NICHT eingebaut. Für echte AdMob-Werbung braucht man ein AdMob-Konto,
 eine registrierte App und die passenden Anzeigen-IDs. Keine Test- oder erfundenen Anzeigen-IDs verwenden.
