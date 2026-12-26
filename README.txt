@@ -14,12 +14,15 @@ Spielerische Erweiterungen:
 - Streuwaffe ab 100 Punkten
 - Schnellfeuer ab 200 Punkten
 - Wechsel der freigeschalteten Waffe über die Schaltfläche oder die Tasten 1 bis 3
-- Scout-Gegner als schnelle, einfache Ziele
-- Zickzack-Gegner ab 50 Punkten
-- Panzer-Gegner ab 150 Punkten mit drei Treffern
+- Kleine Raumschiffe als schnelle Ziele
+- Große Raumschiffe als gepanzerte Ziele, die Verstärkungspakete abwerfen
  - Digitale Hintergrundmusik, aktiviert beim Spielstart
  - Lauter-/Leiser-Tasten mit gespeicherter Lautstärke
  - Fünf Level: Orbit, Asteroidengürtel, Meteorsturm, Feindliche Zone und Supernova
  - Höhere Levels erhöhen Gegnerschwierigkeit und Spawn-Geschwindigkeit
+ - Kleine und große feindliche Raumschiffe aus linken, rechten und mittleren Formationen
+ - Feindliche Schüsse und größere Schiffe, die Verstärkungspakete abwerfen
+ - Gesammelte Pakete erhöhen die Feuerkraft auf Schnell-, Breit- und Mehrfachfeuer
+ - Das eigene Raumschiff verändert seine Ausrüstung je nach Feuerstufe
 Werbung ist NOCH NICHT eingebaut. Für echte AdMob-Werbung braucht man ein AdMob-Konto,
 eine registrierte App und die passenden Anzeigen-IDs. Keine Test- oder erfundenen Anzeigen-IDs verwenden.
