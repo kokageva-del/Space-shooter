@@ -17,5 +17,7 @@ Spielerische Erweiterungen:
 - Scout-Gegner als schnelle, einfache Ziele
 - Zickzack-Gegner ab 50 Punkten
 - Panzer-Gegner ab 150 Punkten mit drei Treffern
+ - Digitale Hintergrundmusik, aktiviert beim Spielstart
+ - Lauter-/Leiser-Tasten mit gespeicherter Lautstärke
 Werbung ist NOCH NICHT eingebaut. Für echte AdMob-Werbung braucht man ein AdMob-Konto,
 eine registrierte App und die passenden Anzeigen-IDs. Keine Test- oder erfundenen Anzeigen-IDs verwenden.

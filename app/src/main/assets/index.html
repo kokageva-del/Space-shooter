@@ -6,6 +6,9 @@
 canvas{display:block;width:100vw;height:100vh;touch-action:none}
 #hud{position:fixed;top:12px;left:14px;right:14px;display:flex;justify-content:space-between;font-weight:bold;text-shadow:0 2px 5px #000;pointer-events:none}
 #weapon{position:fixed;left:50%;top:12px;transform:translateX(-50%);border:1px solid #75e7ff;border-radius:12px;background:#111b38dd;color:white;font-size:14px;padding:8px 12px;pointer-events:auto}
+#volumeControl{position:fixed;right:14px;bottom:14px;display:flex;align-items:center;gap:8px;z-index:2}
+#volumeControl button{width:42px;height:42px;padding:0;border-radius:50%;font-size:22px}
+#volumeValue{min-width:48px;text-align:center;font-size:13px;text-shadow:0 2px 5px #000}
 #panel{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#050816bb}
 .card{text-align:center;background:#111b38eF;border:1px solid #5366a8;border-radius:20px;padding:24px;max-width:90vw}
 h1{margin:0 0 8px;color:#75e7ff}button{border:0;border-radius:14px;background:#28c7ee;color:#04111d;font-weight:bold;font-size:20px;padding:14px 30px}
@@ -13,6 +16,11 @@ h1{margin:0 0 8px;color:#75e7ff}button{border:0;border-radius:14px;background:#2
 </style></head><body>
 <canvas id="game"></canvas><div id="hud"><span id="score">Punkte: 0</span><span id="best">Rekord: 0</span></div>
 <button id="weapon" aria-label="Waffe wechseln">Laser</button>
+<div id="volumeControl" aria-label="Musiklautstärke">
+ <button id="volumeDown" aria-label="Leiser">−</button>
+ <span id="volumeValue">30%</span>
+ <button id="volumeUp" aria-label="Lauter">+</button>
+</div>
 <div id="panel"><div class="card"><h1>🚀 SPACE SHOOTER</h1><p>Weiche Asteroiden aus und schieße Gegner ab!</p><button id="start">SPIEL STARTEN</button><div class="small">Steuere dein Schiff mit dem Finger.</div></div></div>
 <script>
 const c=document.getElementById('game'),x=c.getContext('2d'),panel=document.getElementById('panel');
@@ -23,11 +31,69 @@ const weapons=[
  {name:'Schnellfeuer',interval:.10,unlocked:()=>score>=200}
 ];
 let weapon=0;
+let audioContext=null,musicGain=null,musicTimer=null,musicStep=0;
+let musicVolume=Math.max(0,Math.min(100,+(localStorage.musicVolume||30)));
 function size(){W=c.width=innerWidth*devicePixelRatio;H=c.height=innerHeight*devicePixelRatio;x.setTransform(1,0,0,1,0,0)}
 onresize=size;size();
 function reset(){ship={x:W/2,y:H*.82};shots=[];foes=[];score=0;spawn=0;fire=0;weapon=0;updateWeapon();document.getElementById('score').textContent='Punkte: 0';}
-function start(){reset();running=true;panel.style.display='none';last=performance.now();requestAnimationFrame(loop)}
+function start(){reset();running=true;panel.style.display='none';startMusic();last=performance.now();requestAnimationFrame(loop)}
 document.getElementById('start').onclick=start;
+function updateMusicVolume(){
+ document.getElementById('volumeValue').textContent=musicVolume+'%';
+ localStorage.musicVolume=musicVolume;
+ if(musicGain&&audioContext)musicGain.gain.setTargetAtTime(musicVolume/100*.16,audioContext.currentTime,.05);
+}
+function changeMusicVolume(delta){
+ musicVolume=Math.max(0,Math.min(100,musicVolume+delta));
+ updateMusicVolume();
+}
+document.getElementById('volumeDown').onclick=()=>changeMusicVolume(-10);
+document.getElementById('volumeUp').onclick=()=>changeMusicVolume(10);
+document.getElementById('volumeDown').onpointerdown=e=>e.stopPropagation();
+document.getElementById('volumeUp').onpointerdown=e=>e.stopPropagation();
+updateMusicVolume();
+function createTone(frequency,duration,volume,type='triangle',delay=0){
+ if(!audioContext||musicVolume===0)return;
+ let oscillator=audioContext.createOscillator(),gain=audioContext.createGain(),startTime=audioContext.currentTime+delay;
+ oscillator.type=type;
+ oscillator.frequency.setValueAtTime(frequency,startTime);
+ gain.gain.setValueAtTime(0,startTime);
+ gain.gain.linearRampToValueAtTime(volume,startTime+.02);
+ gain.gain.exponentialRampToValueAtTime(.001,startTime+duration);
+ oscillator.connect(gain);gain.connect(musicGain);
+ oscillator.start(startTime);oscillator.stop(startTime+duration+.02);
+}
+function playMusicBeat(){
+ const bass=[55,55,65.41,73.42,55,55,82.41,73.42];
+ const melody=[220,261.63,293.66,329.63,293.66,261.63,246.94,220];
+ let beat=musicStep%16;
+ if(beat%2===0)createTone(bass[(beat/2)%bass.length],.38,.8,'sawtooth');
+ if(beat%2===1)createTone(melody[(beat-1)/2%melody.length],.28,.35,'triangle');
+ musicStep++;
+}
+function startMusic(){
+ if(!audioContext){
+  let AudioApi=window.AudioContext||window.webkitAudioContext;
+  if(!AudioApi)return;
+  audioContext=new AudioApi();
+  musicGain=audioContext.createGain();
+  musicGain.gain.value=musicVolume/100*.16;
+  musicGain.connect(audioContext.destination);
+ }
+ if(audioContext.state==='suspended')audioContext.resume();
+ if(!musicTimer){
+  playMusicBeat();
+  musicTimer=setInterval(playMusicBeat,300);
+ }
+}
+function stopMusic(){
+ if(musicTimer){clearInterval(musicTimer);musicTimer=null}
+ if(audioContext&&audioContext.state==='running')audioContext.suspend();
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)stopMusic();
+ else if(running)startMusic();
+});
 c.addEventListener('pointerdown',e=>{drag=true;move(e)});c.addEventListener('pointermove',e=>{if(drag)move(e)});c.addEventListener('pointerup',()=>drag=false);c.addEventListener('pointercancel',()=>drag=false);
 document.getElementById('weapon').addEventListener('click',cycleWeapon);
 document.getElementById('weapon').addEventListener('pointerdown',e=>e.stopPropagation());
@@ -104,6 +170,6 @@ function draw(){x.clearRect(0,0,W,H);x.fillStyle='#050816';x.fillRect(0,0,W,H);
   if(f.hp>1){x.fillStyle='#fff';x.font=(10*devicePixelRatio)+'px Arial';x.textAlign='center';x.fillText(f.hp,f.x,f.y+3*devicePixelRatio)}
  });
 }
-function end(){running=false;best=Math.max(best,score);localStorage.best=best;document.getElementById('best').textContent='Rekord: '+best;panel.style.display='flex';panel.querySelector('h1').textContent='GAME OVER';panel.querySelector('p').textContent='Deine Punkte: '+score;document.getElementById('start').textContent='NOCHMAL SPIELEN'}
+function end(){running=false;stopMusic();best=Math.max(best,score);localStorage.best=best;document.getElementById('best').textContent='Rekord: '+best;panel.style.display='flex';panel.querySelector('h1').textContent='GAME OVER';panel.querySelector('p').textContent='Deine Punkte: '+score;document.getElementById('start').textContent='NOCHMAL SPIELEN'}
 document.getElementById('best').textContent='Rekord: '+best;
 </script></body></html>
