@@ -7,8 +7,8 @@ So baust du die APK:
 3. Menü Build > Build Bundle(s) / APK(s) > Build APK(s).
 4. Die APK liegt danach unter app/build/outputs/apk/debug/app-debug.apk.
 
-Die bereits gebaute und signierte APK liegt im Repository als:
-`SpaceShooter.apk`
+Die installierbare, signierte APK liegt im Repository als `SpaceShooter.apk`.
+Sie benötigt Android 6.0 (API 23) oder neuer.
 
 Das Spiel ist offline spielbar und enthält Touch-Steuerung, Punkte und lokalen Rekord.
 
